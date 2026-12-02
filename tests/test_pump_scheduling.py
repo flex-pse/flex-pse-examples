@@ -2,8 +2,8 @@
 
 This is the one example that runs end to end on a free CI runner: 24 hourly
 steps, four to twelve small LPs and MILPs, HiGHS, a couple of seconds. It is
-therefore also the example that catches upstream drift in flex-pse, which
-``pyproject.toml`` tracks at ``@main`` and so does not pin at all.
+therefore also the example that catches a flex-pse bump breaking something:
+``pyproject.toml`` pins flex-pse to a release tag, and this runs in that PR.
 
 The assertions are deliberately about the *claim* the example makes, not just
 about it returning without raising. A model that solves to a schedule where

@@ -1,7 +1,7 @@
 """Does an example's committed sweep still reproduce?
 
 The site publishes numbers that were solved offline, sometimes months ago, from
-a flex-pse installed off an unpinned git branch. Nothing about a green CI badge
+a flex-pse release older than the one pinned now. Nothing about a green CI badge
 says those numbers are still what the model produces -- so this re-runs one
 example's sweep into a temporary directory and compares it against what is
 committed.

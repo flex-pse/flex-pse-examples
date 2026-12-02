@@ -31,7 +31,8 @@ pip install -e ".[notebooks]"
 pip install --group dev   # only for the tests
 ```
 
-flex-pse is installed from its `main` branch. To pick up newer changes:
+flex-pse is pinned to a release tag (currently `0.4.0`) in `pyproject.toml`. To try
+an unreleased flex-pse:
 
 ```bash
 pip install --force-reinstall --no-deps "flex-pse[solvers] @ git+https://github.com/flex-pse/flex-pse.git@main"
@@ -75,8 +76,8 @@ pytest
 
 `test_sweep_data.py` and `test_wasm_notebooks.py` only need pandas. They check the
 committed data and that the pages are browser-safe. The other tests solve real
-models and need flex-pse installed. Since flex-pse comes from `main` unpinned, CI
-also re-runs the solves weekly.
+models and need flex-pse installed. CI also re-runs the solves weekly against the
+pinned flex-pse release.
 
 ## Layout
 

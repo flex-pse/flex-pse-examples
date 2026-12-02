@@ -305,10 +305,10 @@ def _shrink(frame):
 def _flexpse_provenance() -> dict[str, str]:
     """Return the installed flex-pse version and, if resolvable, its commit.
 
-    ``pyproject.toml`` installs flex-pse from ``git+...@main``, which pins
-    nothing. Without the resolved commit a committed sweep cannot be reproduced
-    or even dated against upstream, so dig it out of the ``direct_url.json`` pip
-    leaves behind for a VCS install.
+    ``pyproject.toml`` installs flex-pse from a git tag, and a local install may
+    point anywhere (``@main``, a branch). Without the resolved commit a committed
+    sweep cannot be reproduced or dated against upstream, so dig it out of the
+    ``direct_url.json`` pip leaves behind for a VCS install.
     """
     import importlib.metadata as md
 
