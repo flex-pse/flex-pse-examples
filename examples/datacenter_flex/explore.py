@@ -59,18 +59,24 @@ def _(mo):
     mo.md(r"""
     # Data center flexibility
 
-    **Is it worth energizing a data center sooner if it has to live under a grid cap?**
+    **Is it worth connecting a data center sooner if the grid can limit it?**
 
-    A developer asks for 100 MW. Firm service at that level waits on a
-    transmission upgrade. A *flexible connection* energizes the site sooner,
-    in exchange for a cap: on summer weekday evenings (16:00 to 21:00) the site
-    may draw only `100 − F` MW, where **F** is the flexible part of the request.
+    A developer asks the utility for 100 MW of power. The utility says the full
+    100 MW needs a transmission upgrade that takes years. A *flexible connection*
+    gets the site power sooner, but the utility can cap how much the site draws
+    during a few hours of the day.
 
-    The site has four data halls that can each be switched off, cooling that
-    follows the heat they release, and optionally a battery. Every hour a data hall
-    runs earns compute revenue, so a shutdown forfeits it; the battery is the
-    alternative. We solved July (the binding month) at 15-minute steps for
-    F from 0 to 40 MW and three battery sizes.
+    The cap works like this. Most of the time the site can draw 100 MW. On summer
+    weekday evenings, from 16:00 to 21:00, it can draw only `100 − F` MW. The
+    number **F** is the flexible part of the request: the part the site agrees to
+    go without when the cap applies.
+
+    The site has four data halls. Each hall can be switched off. Cooling follows
+    the heat the halls give off, and the site may also have a battery. A hall that
+    is running earns compute revenue, so switching one off costs money. The
+    battery is one way to avoid switching halls off. We simulated July, the month
+    when the cap applies, in 15-minute steps. We tried F from 0 to 40 MW and three
+    battery sizes.
     """)
     return
 
@@ -88,10 +94,11 @@ def _(EXAMPLE, mo):
     mo.callout(
         mo.md(
             f"""
-    These are **precomputed** results. The model needs Pyomo and a MILP solver,
-    which don't run in a browser, so every case was solved ahead of time. The
-    model and a notebook that solves it live in [the repo]({_repo}). The cap,
-    tariff and revenue are **illustrative**: real day-ahead limits aren't public.
+    These are **precomputed** results. The optimization model needs a solver that
+    does not run in a browser, so we solved every case ahead of time. The model
+    and the notebook that solves it are in [the repo]({_repo}). The cap, the
+    electricity prices and the revenue are **made-up numbers**. Real grid limits
+    are not public.
     """
         ),
         kind="info",
@@ -180,9 +187,11 @@ def _(flex, mo):
         f"{r.hall_hours_off:.0f} with {r.battery}" for r in _bat.itertuples()
     )
     mo.md(f"""
-    At F = 30 MW and no battery, the cap forces **{_off:.0f} data-hall-hours** off in
-    July ({_off_b}). The cost also nets out the energy and demand charges those
-    hours no longer pay, which is why it sits under the dotted bound.
+    A *data-hall-hour* is one hall running for one hour. At F = 30 MW with no
+    battery, the cap switches off **{_off:.0f} data-hall-hours** in July
+    ({_off_b}). Switching halls off also saves electricity and demand charges, so
+    the true cost is lower than the lost revenue. That is why the curve sits
+    under the dotted line.
     """)
     return
 
@@ -192,11 +201,13 @@ def _(mo):
     mo.md(r"""
     ## Is the speed worth it?
 
-    Each flexible MW is assumed to bring energization forward by **k months**,
-    up to a ceiling; no public source gives that number, so it's yours to set.
-    A month gained earns the firm site's monthly margin, and the summer months
-    (a third of them) lose the cost of flexibility. A battery's capital is paid
-    up front, so it has to be earned back by the months it helps gain.
+    Each flexible MW is assumed to bring the energization date forward by **k
+    months**. The page caps that gain at 36 months. No public source gives a value
+    for k, so you set it with the slider. Each month gained earns the site's
+    profit from running at full power. The summer months lose money because of
+    the cap. Those summer months are about a third of the year, so the page
+    counts them that way. A battery costs money up front. Its benefit has to pay
+    that cost back through the months it helps us gain.
     """)
     return
 
@@ -205,11 +216,12 @@ def _(mo):
 def _(mo):
     k = mo.ui.slider(0.0, 0.3, step=0.01, value=0.1, label="k, months gained per flexible MW",
                      show_value=True)
-    revenue_scale = mo.ui.slider(0.1, 2.0, step=0.05, value=1.0,
-                                 label="Revenue, × the modeled $20,000 per data-hall-hour",
-                                 show_value=True)
-    mo.vstack([k, revenue_scale])
-    return k, revenue_scale
+    revenue_per_facility_hour = mo.ui.slider(
+        20000, 40000, step=1000, value=20000,
+        label="Revenue, $ per facility-hour (all halls running)", show_value=True,
+    )
+    mo.vstack([k, revenue_per_facility_hour])
+    return k, revenue_per_facility_hour
 
 
 @app.cell
@@ -221,6 +233,13 @@ def _(flex, pd):
     MAX_MONTHS = 36.0
     SUMMER_SHARE = 4 / 12
     HOURS_PER_MONTH = 730.0
+    # shortcut: hall count and modeled revenue typed in from inputs.json, not read from the data, upgrade when the page exports them
+    HALLS = 4
+    MODELED_USD_PER_HALL_HOUR = 20000.0
+
+    def revenue_scale_for(usd_per_facility_hour):
+        # The sliders speak in whole-facility dollars; the model prices each hall.
+        return usd_per_facility_hour / HALLS / MODELED_USD_PER_HALL_HOUR
 
     def value_of_speed(k, scale):
         base = flex[flex.flexible_mw == 0].set_index("battery")
@@ -242,13 +261,25 @@ def _(flex, pd):
                          "months": months, "v": v - r.battery_capital_cost})
         return pd.DataFrame(rows)
 
-    return (value_of_speed,)
+    return revenue_scale_for, value_of_speed
 
 
 @app.cell
-def _(BATTERIES, BATTERY_COLOR, INK, MUTED, SURFACE, k, plt, revenue_scale, style, value_of_speed):
+def _(
+    BATTERIES,
+    BATTERY_COLOR,
+    INK,
+    MUTED,
+    SURFACE,
+    k,
+    plt,
+    revenue_per_facility_hour,
+    revenue_scale_for,
+    style,
+    value_of_speed,
+):
     def _plot():
-        v = value_of_speed(k.value, revenue_scale.value)
+        v = value_of_speed(k.value, revenue_scale_for(revenue_per_facility_hour.value))
         fig, ax = plt.subplots(figsize=(8, 4), layout="constrained")
         fig.patch.set_facecolor(SURFACE)
         style(ax, "Value of energizing sooner ($M, discounted)")
@@ -279,36 +310,54 @@ def _(BATTERIES, BATTERY_COLOR, INK, MUTED, SURFACE, k, plt, revenue_scale, styl
 
 @app.cell
 def _(BATTERIES, mo):
-    pick_f = mo.ui.dropdown(["10", "20", "30", "40"], value="30", label="F (MW)")
-    pick_b = mo.ui.dropdown(BATTERIES, value=BATTERIES[0], label="Battery")
+    flexible_mw_choice = mo.ui.dropdown(["10", "20", "30", "40"], value="30", label="F (MW)")
+    battery_choice = mo.ui.dropdown(BATTERIES, value=BATTERIES[0], label="Battery")
     mo.md(f"""
     ### Break-even acceleration
 
-    Where is energizing sooner worth it at all? Value at {pick_f} and {pick_b},
-    over every k and revenue level. Above the white line it pays.
+    Does connecting sooner pay off at all? Pick a flexible size and a battery.
+    The chart then shows the value **V** for every combination of k and revenue.
+    V is the discounted value in $ millions. The white line marks where V is
+    zero. Above that line, connecting sooner pays off.
+
+    {flexible_mw_choice} {battery_choice}
     """)
-    return pick_b, pick_f
+    return battery_choice, flexible_mw_choice
 
 
 @app.cell
-def _(MUTED, SURFACE, np, pick_b, pick_f, plt, value_of_speed):
+def _(
+    MUTED,
+    SURFACE,
+    battery_choice,
+    flexible_mw_choice,
+    np,
+    plt,
+    revenue_scale_for,
+    value_of_speed,
+):
     def _plot():
-        ks = np.linspace(0.0, 0.3, 31)
-        scales = np.linspace(0.1, 2.0, 39)
-        grid = np.zeros((len(scales), len(ks)))
-        for i, s in enumerate(scales):
-            for j, kk in enumerate(ks):
-                v = value_of_speed(kk, s)
-                row = v[(v.flexible_mw == float(pick_f.value)) & (v.battery == pick_b.value)]
-                grid[i, j] = float(row["v"].iloc[0]) / 1e6
+        k_values = np.linspace(0.0, 0.3, 31)
+        revenue_per_facility_hour_values = np.linspace(20000, 40000, 21)
+        value_grid_usd_m = np.zeros((len(revenue_per_facility_hour_values), len(k_values)))
+        for row_index, revenue_value in enumerate(revenue_per_facility_hour_values):
+            for col_index, k_value in enumerate(k_values):
+                value_table = value_of_speed(k_value, revenue_scale_for(revenue_value))
+                matching_row = value_table[
+                    (value_table.flexible_mw == float(flexible_mw_choice.value))
+                    & (value_table.battery == battery_choice.value)
+                ]
+                value_grid_usd_m[row_index, col_index] = float(matching_row["v"].iloc[0]) / 1e6
+        revenue_thousands = revenue_per_facility_hour_values / 1000
         fig, ax = plt.subplots(figsize=(8, 4), layout="constrained")
         fig.patch.set_facecolor(SURFACE)
-        lim = float(np.nanmax(np.abs(grid))) or 1.0
-        mesh = ax.pcolormesh(ks, scales * 20, grid, cmap="RdBu", vmin=-lim, vmax=lim, shading="auto")
-        ax.contour(ks, scales * 20, grid, levels=[0], colors="white", linewidths=2)
-        fig.colorbar(mesh, ax=ax, label="V ($M)")
+        color_limit = float(np.nanmax(np.abs(value_grid_usd_m))) or 1.0
+        color_mesh = ax.pcolormesh(k_values, revenue_thousands, value_grid_usd_m, cmap="RdBu",
+                                   vmin=-color_limit, vmax=color_limit, shading="auto")
+        ax.contour(k_values, revenue_thousands, value_grid_usd_m, levels=[0], colors="white", linewidths=2)
+        fig.colorbar(color_mesh, ax=ax, label="V ($M)")
         ax.set_xlabel("k, months gained per flexible MW", color=MUTED, fontsize=9)
-        ax.set_ylabel("Revenue ($k per data-hall-hour)", color=MUTED, fontsize=9)
+        ax.set_ylabel("Revenue ($k per facility-hour)", color=MUTED, fontsize=9)
         ax.tick_params(colors=MUTED, labelsize=8)
         return fig
 
@@ -377,23 +426,31 @@ def _(AQUA, BLUE, MUTED, ORANGE, PEAK, SURFACE, mdates, plt, series, style):
 
 @app.cell
 def _(design, mo):
-    _d = design.iloc[0]
+    design_row = design.iloc[0]
     mo.md(f"""
     ## Designing for flex
 
-    Sized over ten years -- 2027 and 2032, each standing for five, with four
-    representative 14-day intervals a year -- a site taking
-    **{_d.flexible_mw:.0f} MW** of flexibility buys a
-    **{_d.battery_mwh:.0f} MWh** battery ({_d.battery_mw:.0f} MW for four hours):
-    **${_d.battery_capital_cost / 1e6:.1f}M** up front, ${_d.annualized_capital_cost / 1e6:.1f}M a
-    year annualized. The cap binds only in July's intervals, so July carries the
-    whole case for it. Solved by relax-and-fix in {_d.wall_seconds:.0f} s.
+    Suppose the flexible connection is permanent. Then the question changes. How
+    big should the battery be so the site does not have to switch halls off under
+    the cap?
 
-    That isn't at odds with the value-of-speed chart, where a battery never pays.
-    There, the cap lifts once firm service arrives, so a battery only softens a
-    few capped months. Here the cap stays every summer for ten years -- a
-    permanent flexible connection -- and the shutdowns it would force add up to
-    more than the battery costs.
+    We sized the battery over ten years. The study models two planning years,
+    2027 and 2032, and each one stands for five years. In each year it looks at
+    four representative 14-day periods: January, April, July and October. Each
+    period counts for three months.
+
+    For a site with **{design_row.flexible_mw:.0f} MW** of flexibility, the study
+    recommends a **{design_row.battery_mwh:.0f} MWh** battery. That is {design_row.battery_mw:.0f} MW for four hours. It costs $ {design_row.battery_capital_cost / 1e6:.1f} M upfront, or **${design_row.annualized_capital_cost / 1e6:.1f}M a year** spread over its life.
+    The solver took {design_row.wall_seconds:.0f} s.
+
+    Only the July period falls in the capped months, so July is where the battery
+    earns its keep.
+
+    This does not contradict the value-of-speed chart, where a battery never pays.
+    That chart assumes the cap ends once firm service arrives, so a battery only
+    softens a few capped months. Here the cap returns every summer for ten years.
+    Over that time, the shutdowns the battery prevents add up to more than the
+    battery costs.
     """)
     return
 
