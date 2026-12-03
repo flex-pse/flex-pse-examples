@@ -1,8 +1,8 @@
 # Do the examples still solve?
 #
-# pyproject.toml installs flex-pse from `git+...@main`, which pins nothing, so
-# these examples can break without a commit landing in this repository. That is
-# what the weekly run is for. The site build (pages.yml) deliberately does not
+# pyproject.toml pins flex-pse to a release tag (`git+...@0.4.0`). The weekly
+# run checks that the examples still solve and reproduce against it while the
+# other, unpinned dependencies move. The site build (pages.yml) deliberately does not
 # depend on any of this -- every published result is committed, so the site keeps
 # working even while an example is broken, and this workflow is what tells you.
 
@@ -79,10 +79,9 @@ jobs:
           # CPython -- 3.15 arrived before sparsediffpy/cvxpy/highspy wheels did.
           python-version: "3.13"
 
-      # `flex-pse` is a core dependency, installed from an unpinned git
-      # branch, and there's no committed uv.lock -- so this always resolves
-      # against whatever `main` is today rather than reusing a stale
-      # resolution. `uv sync` installs the project itself plus the `dev`
+      # `flex-pse` is a core dependency, installed from a git release tag,
+      # and there's no committed uv.lock -- so everything else resolves fresh
+      # rather than reusing a stale resolution. `uv sync` installs the project itself plus the `dev`
       # group (pytest, jinja2, ruff); `highspy` comes along transitively via
       # `flex-pse[solvers]`.
       - name: Install the project

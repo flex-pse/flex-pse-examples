@@ -101,9 +101,9 @@ def solved(model):
 def test_the_flowsheet_still_builds_and_solves(solved):
     """The model constructs against the installed flex-pse and reaches optimal.
 
-    This is the assertion that catches upstream drift: `pyproject.toml` tracks
-    flex-pse at `@main`, so a renamed unit-model option breaks this example with
-    no commit landing in this repository.
+    This is the assertion that catches a flex-pse bump breaking the example:
+    `pyproject.toml` pins a release tag, and a renamed unit-model option in the
+    next release fails here, in the pull request that moves the pin.
     """
     _, frame = solved
     assert not frame.empty

@@ -9,16 +9,17 @@ Every example has a page that runs in your browser, nothing to install.
 | --- | --- | --- | --- |
 | [Pump scheduling](examples/pump_scheduling/) | Bigger battery, or flexible pumps? | [open](https://flex-pse.github.io/flex-pse-examples/notebooks/pump_scheduling.html) | HiGHS |
 | [Desalination scheduling](examples/desalination_scheduling/) | How does a monthly water target change the cost per acre-foot? | [open](https://flex-pse.github.io/flex-pse-examples/notebooks/desalination_scheduling.html) | HiGHS |
+| [Data center flexibility](examples/datacenter_flex/) | Is energizing sooner worth living under a grid cap, and how much battery covers it? | [open](https://flex-pse.github.io/flex-pse-examples/notebooks/datacenter_flex.html) | HiGHS |
 
 What each example shows off in flex-pse:
 
-| | Pump scheduling | Desalination scheduling |
-| --- | --- | --- |
-| Spec (`config.json`) | emitted with `flexops.emit_model`, schema 0.2.0; one `extension` element | emitted with `flexops.emit_model`, schema 0.2.0; one `extension` element (`recovery_window`) |
-| `Feed` / `Product` | raw-water `Feed` carries the suction pressure; customer `Product` holds delivery to a 24-value per-hour `min_demand` series | seawater `Feed`, an outfall `Product`, and a potable `Product` with a horizon-basis volume obligation |
-| Costing | EECO tariff, plus `add_degradation` wear (pump starts/stops, battery throughput) and battery capital annualized with `capital_recovery_factor` | EECO tariff, plus `add_degradation` membrane wear per skid restart |
-| Storage | cyclic `Tank` and cyclic `BatteryModel` | none |
-| Solve | HiGHS, direct | HiGHS through flex-pse's `RelaxAndFix` strategy; time-indexed RO recovery as an exact linear window |
+| | Pump scheduling | Desalination scheduling | Data center flexibility |
+| --- | --- | --- | --- |
+| Spec (`config.json`) | emitted with `flexops.emit_model`, schema 0.2.0; one `extension` element | emitted with `flexops.emit_model`, schema 0.2.0; one `extension` element (`recovery_window`) | emitted with `flexops.emit_model`, schema 0.2.0; two `extension` elements (`cooling_loads`, `compute_revenue`) |
+| `Feed` / `Product` | raw-water `Feed` carries the suction pressure; customer `Product` holds delivery to a 24-value per-hour `min_demand` series | seawater `Feed`, an outfall `Product`, and a potable `Product` with a horizon-basis volume obligation | none: `Server` and `SpaceCooling` units on a `PlantBlock`, with a `GridConnection` whose `max_import` is the cap series |
+| Costing | EECO tariff, plus `add_degradation` wear (pump starts/stops, battery throughput) and battery capital annualized with `capital_recovery_factor` | EECO tariff, plus `add_degradation` membrane wear per skid restart | EECO tariff, compute revenue as a negative `register_scalar_cost`; battery sized with `flexdesign` over two planning years |
+| Storage | cyclic `Tank` and cyclic `BatteryModel` | none | cyclic `BatteryModel`, fixed or sized (free start for design) |
+| Solve | HiGHS, direct | HiGHS through flex-pse's `RelaxAndFix` strategy; time-indexed RO recovery as an exact linear window | HiGHS through `RelaxAndFix`; data hall on/off through `Server`'s `unit_commitment.status` |
 
 The solvers don't run in a browser, so each model is solved ahead of time over a
 range of one input, and the results are committed as Parquet under
@@ -31,7 +32,8 @@ pip install -e ".[notebooks]"
 pip install --group dev   # only for the tests
 ```
 
-flex-pse is installed from its `main` branch. To pick up newer changes:
+flex-pse is pinned to a release tag (currently `0.4.0`) in `pyproject.toml`. To try
+an unreleased flex-pse:
 
 ```bash
 pip install --force-reinstall --no-deps "flex-pse[solvers] @ git+https://github.com/flex-pse/flex-pse.git@main"
@@ -75,8 +77,8 @@ pytest
 
 `test_sweep_data.py` and `test_wasm_notebooks.py` only need pandas. They check the
 committed data and that the pages are browser-safe. The other tests solve real
-models and need flex-pse installed. Since flex-pse comes from `main` unpinned, CI
-also re-runs the solves weekly.
+models and need flex-pse installed. CI also re-runs the solves weekly against the
+pinned flex-pse release.
 
 ## Layout
 

@@ -181,11 +181,11 @@ and the solves.
 `pages.yml` installs no flex-pse and runs no solver — the sweeps are committed,
 so the site build is fast and cannot be broken by an upstream change.
 
-`examples.yml` is what notices upstream changes. `pyproject.toml` installs
-flex-pse from `git+…@main`, which pins nothing, so an example can break with no
-commit landing here; the weekly run is the thing that finds out. There's no
-committed `uv.lock`, so `uv sync` re-resolves that dependency fresh on every
-run rather than reusing a stale one.
+`pyproject.toml` pins flex-pse to a release tag (`git+…@0.4.0`), so upstream
+changes arrive only when someone bumps the tag; run the tests and
+`tools/check_drift.py` in that pull request. `examples.yml` re-runs the solves
+weekly against the pinned release. There's no committed `uv.lock`, so the
+examples' other dependencies still re-resolve fresh on every run.
 
 **Not covered, and worth knowing:**
 
