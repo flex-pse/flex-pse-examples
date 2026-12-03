@@ -1,0 +1,59 @@
+# Site and sweep metadata for datacenter_flex.
+# `tools/site/build.py` reads this to build the landing page and to validate the
+# example; `tools/sweep.py` reads the [sweep] block. See CONTRIBUTING.md.
+
+schema_version = 1
+name = "datacenter_flex"
+title = "Data center flexibility"
+order = 30
+
+# Two sentences. The landing-page card is a card, not a page.
+blurb = """
+A 100 MW data center can energize years sooner if it accepts a grid cap on summer evenings. \
+See what living under that cap costs, and how much a battery saves."""
+
+tags = ["MILP", "speed to power", "1 month @ 15 min", "HiGHS", "~12k binaries"]
+
+[notebooks]
+solver = "notebook.py"
+sweep = "sweep.py"
+wasm = "explore.py"
+
+[wasm]
+mode = "run"
+show_code = false
+execute = true
+
+[solve]
+solver = "highs"
+runtime_minutes = 10
+# The tests solve 14-day horizons (tests/test_datacenter_flex.py), a few
+# seconds each on HiGHS; the full sweep is a month per point.
+ci_runnable = true
+
+[sweep]
+axis = "flexible_mw"
+axis_label = "Flexible capacity F (MW of the 100 MW request)"
+columns = [
+    "grid_import_mw",
+    "cap_mw",
+    "it_mw",
+    "cooling_mw",
+    "halls_running",
+    "battery_charge_mw",
+    "battery_discharge_mw",
+    "battery_soc",
+    "energy_price",
+]
+
+# A month at 15 minutes is 2,976 rows a point; the page draws a capped
+# Monday-to-Wednesday at native resolution and a time-of-day average.
+[[sweep.views]]
+name = "series"
+kind = "window"
+start = "2026-07-06"
+days = 3
+
+[[sweep.views]]
+name = "profile"
+kind = "diurnal"

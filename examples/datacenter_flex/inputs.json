@@ -1,0 +1,116 @@
+{
+  "_comment": "Problem instance for datacenter_flex. Every number is an illustrative placeholder chosen to make the trade-offs visible, not data from a real site. model.load_inputs() validates it.",
+  "time": {
+    "start_date": "2026-07-01",
+    "days": 31,
+    "time_step_minutes": 15,
+    "_comment": "Study A solves one month. July is the binding month: the synthetic cap only bites in summer."
+  },
+  "site": {
+    "requested_mw": 100.0,
+    "_comment": "P_req: the interconnection the developer asks for. Firm service at this level arrives only after the full transmission upgrade."
+  },
+  "halls": {
+    "count": 4,
+    "idle_mw": 6.0,
+    "peak_mw": 20.0,
+    "chain_loss_fraction": 0.06,
+    "liquid_fraction": 0.7,
+    "utilization_mean": 0.75,
+    "utilization_swing": 0.1,
+    "_comment": "Zone-aggregated hall groups, each a flex-pse Server with an on/off status. chain_loss_fraction covers PDU, UPS and transformer losses per kW of IT power (Server's pdu_loss_fraction). Utilization is a diurnal profile peaking mid-afternoon: mean +/- swing."
+  },
+  "house_load_mw": 1.5,
+  "cooling": {
+    "crah": {
+      "cop": 3.5,
+      "ancillary_intensity": 0.05
+    },
+    "chiller": {
+      "cop": 6.0,
+      "ancillary_intensity": 0.03
+    },
+    "_comment": "Air heat (and the house load's heat) goes to the CRAHs; liquid-loop heat to the chiller plant. COPs are placeholders."
+  },
+  "revenue_per_hall_hour": 20000.0,
+  "_revenue_comment": "R: compute revenue per hall group per hour it runs, USD. Roughly $1/kWh of hall draw -- far above the energy price, so the model only shuts a hall down when the cap leaves no other way.",
+  "battery": {
+    "options": {
+      "none": null,
+      "40 MWh": {
+        "energy_mwh": 40.0,
+        "power_mw": 10.0
+      },
+      "100 MWh": {
+        "energy_mwh": 100.0,
+        "power_mw": 25.0
+      }
+    },
+    "eta_charge": 0.95,
+    "eta_discharge": 0.95,
+    "soc_min": 0.1,
+    "soc_max": 0.95,
+    "initial_soc": 0.5,
+    "capital_cost_per_kwh": 350.0,
+    "lifetime_years": 15,
+    "_comment": "Four-hour batteries. Capital cost is all-in USD per kWh of energy capacity, power included."
+  },
+  "cap": {
+    "months": [
+      6,
+      9
+    ],
+    "weekdays_only": true,
+    "hour_start": 16,
+    "hour_end": 21,
+    "depth": 0.0,
+    "_comment": "SYNTHETIC flexible-connection limit: real day-ahead limits are not public. Outside the windows the site may draw P_req; inside them, P_firm + depth * F, where F = P_req - P_firm. Summer weekday evenings, 16:00-21:00: ~5% of the year's hours, 15% of July's."
+  },
+  "speed_to_power": {
+    "months_per_flexible_mw": 0.1,
+    "max_acceleration_months": 36,
+    "discount_rate": 0.08,
+    "summer_share": 0.3333333333333333,
+    "_comment": "k and dm_max are user inputs: no public source gives months saved per flexible MW. A month of acceleration earns the uncapped July margin less summer_share x July's cost of flexibility (the cap binds only Jun-Sep)."
+  },
+  "sweep": {
+    "flexible_mw": [
+      0.0,
+      10.0,
+      20.0,
+      30.0,
+      40.0
+    ],
+    "batteries": [
+      "none",
+      "40 MWh",
+      "100 MWh"
+    ]
+  },
+  "design": {
+    "flexible_mw": 30.0,
+    "years": [
+      {
+        "year": 2027,
+        "represents": 5
+      },
+      {
+        "year": 2032,
+        "represents": 5
+      }
+    ],
+    "months": [
+      1,
+      4,
+      7,
+      10
+    ],
+    "days": 14,
+    "battery_duration_hours": 4.0,
+    "battery_upper_mwh": 200.0,
+    "utilization_growth": {
+      "2032": 0.05
+    },
+    "_comment": "Study B: size the battery over 10 years, modeled every 5 years, with 4 representative 14-day intervals per year (each weighted as 3 months). utilization_growth adds to the mean utilization in a modeled year."
+  }
+}
