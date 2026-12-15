@@ -1,0 +1,32 @@
+name: Projections
+
+# Draws each example's flowsheet (tools/flowsheet_projection.py) for the commit
+# this run checked out (on PRs, GitHub's merge commit) and uploads it as an
+# artifact. Pushes to main give PRs a base to compare with.
+#
+# `trust: true` runs the PR's own extractor script. That stays inside the
+# boundary examples.yml already has (it runs PR code with pytest): plain
+# pull_request event, no secrets, read-only token, credentials not persisted.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  projections:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: githubnext/projections@c0d19fff983fc14f23d59643c0fb99c5ca608dd9 # v0.6.0
+        with:
+          trust: true

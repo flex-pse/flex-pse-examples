@@ -60,7 +60,8 @@ jobs:
         run: |
           uv run --no-project --python 3.13 \
             --with pytest --with 'pandas>=2' --with 'duckdb>=1.1' \
-            pytest -q tests/test_sweep_data.py tests/test_wasm_notebooks.py
+            pytest -q tests/test_sweep_data.py tests/test_wasm_notebooks.py \
+              tests/test_flowsheet_projection.py
 
   # The slow gate: real models, real solves, against whatever flex-pse main is
   # today.
